@@ -2,6 +2,8 @@
 
 Besides batteries, ZenMaster plans the large loads of the house. The space heating, the pool heat pump and the electric boiler are part of the linear program itself; appliances, the EV and the hot water heat pump are placed in their cheapest windows and enter the plan as load on their phase. See [The planner](https://github.com/FireSon/ZenMaster/wiki/The-Planner).
 
+A consumer can hang on the off-grid socket of a SolarFlow. The battery then feeds it on top of the delivery cap, see [Zendure](https://github.com/FireSon/ZenMaster/wiki/Zendure#off-grid-socket).
+
 | Consumer | What ZenMaster does | Details |
 |---|---|---|
 | **Heat pump for space heating** | Reaches the evening setpoint at the lowest cost, with long, low runs | [House model](https://github.com/FireSon/ZenMaster/wiki/House-Model) |
@@ -23,7 +25,7 @@ An appliance is armed when it starts drawing power after a rest. The switch type
 |---|---|---|---|
 | **Plug** | The smart plug is switched off | The plug is switched on | The appliance has to resume after a power cut |
 | **Pause/resume** | The appliance's own pause button is pressed | Its resume button is pressed | For example Miele, or Home Connect washers and dryers |
-| **Remote start** | Armed when its remote start allowed sensor turns on | Its start button is pressed | A cycle that already runs cannot be held, so a start without a plan is only shown as running |
+| **Remote start** | Armed when its remote start allowed sensor turns on | Its start button is pressed | A cycle that already runs cannot be held, so a start without a plan is only shown as running. A program you stop or skip is not armed again until remote start goes off, see [Appliances and EV](https://github.com/FireSon/ZenMaster/wiki/Appliances-and-EV) |
 | **Automation** | Nothing is switched | Nothing is switched | ZenMaster only publishes the status on `sensor.<appliance>_state` |
 
 ### Automation switch type
