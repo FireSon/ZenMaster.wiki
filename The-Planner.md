@@ -21,7 +21,7 @@ Every variable is a series: one column per quarter of the horizon. A battery's c
 | Owner | Columns per quarter | Unit |
 | --- | --- | --- |
 | Grid | buy, sell | kW |
-| House solar | the roof panels on the AC side, up to the forecast | kW |
+| House solar | the roof panels on the AC side, up to the forecast and never under the groups that cannot be [held back](https://github.com/FireSon/ZenMaster/wiki/Solar-Base-Load-and-Phases#holding-the-inverter-back) | kW |
 | Each battery | AC charge, AC discharge, own panels into the pack, own panels out through the inverter, state of charge | kW, and 0 to 1 for the state of charge |
 | Fleet | total charge, total discharge (sums of the batteries, for charts and the mode) | kW |
 | House heating (heat pump) | electrical power, room air temperature, building mass temperature, plus helper columns for comfort and the efficiency knee | kW, degrees C |
@@ -41,11 +41,11 @@ grid_buy + house_solar + sum(battery discharge) + sum(battery own-panel output)
   = fixed load on L1 + L2 + L3
 ```
 
-The fixed load is the background load of the house per phase (a weekday and hour profile from 28 days of history, see [Solar, base load and phases](https://github.com/FireSon/ZenMaster/wiki/Solar-Base-Load-and-Phases)) plus what the consumers outside the LP have planned. Grid buy and grid sell are each capped at the connection size `max_kw`.
+The fixed load is the background load of the house per phase (a weekday and hour profile from 28 days of history, see [Solar, base load and phases](https://github.com/FireSon/ZenMaster/wiki/Solar-Base-Load-and-Phases)) plus what the consumers outside the LP have planned. Grid buy and grid sell are each capped at the connection size `max_kw`. With the switch `allow_export` off, grid sell is also capped per quarter at the solar forecast plus the batteries' own panels, so the batteries never deliver to the grid.
 
 ## The phase limits
 
-A three-phase connection has a limit per phase: `max_kw / 3`. For each phase L1, L2 and L3 there is one row per quarter:
+A three-phase connection has a limit per phase: `max_kw / 3`. With the distribution setting `phases` at 1, the whole `max_kw` is the limit on L1 and only L1 is planned. For each phase there is one row per quarter:
 
 ```
 sum(draw on this phase) + 1/3 * sum(draw on all three phases) <= max(0, phase_limit - fixed load on this phase)

@@ -18,15 +18,50 @@ power = max(0, a[q] x DNI + C x DHI)
 
 Meters of panels that belong to a battery (not on the house's AC side) feed that battery in the plan; only the other meters count as free supply on the house. The global irradiance is kept separately as the solar gain of the house.
 
+Open-Meteo is called at most once per quarter, also after a failed call. A plan update in between uses the last forecast. That forecast is kept over a restart, so a restart within the quarter plans on it without a new call.
+
+When Open-Meteo cannot be reached (for example a 503), the plan keeps planning on the last forecast that came in, read at its own timestamps. Only until the first forecast ever is there no solar in the plan.
+
 ### Calibration
 
-Once a day ZenMaster recalibrates `a` and `C` for every meter. The first calibration after a start runs before the first plan; later ones run in the background.
+Once a day ZenMaster recalibrates `a` and `C` for every meter. The first calibration after a start runs before the first plan; later ones run in the background. When the irradiance cannot be fetched, the calibration is tried again the next quarter, until it came in for that day.
 
 1. Irradiance: Open-Meteo's 15-minute DNI and DHI for the last 10 days.
 2. Power: the recorder's 5-minute mean statistics of the meter over the same 10 days, averaged per quarter and converted to kW from the meter's own unit.
 3. Fit: one least-squares fit over all quarters where both exist and DNI + DHI is above zero, with one DNI column per quarter of the day and one shared DHI column.
 
 A meter needs at least 50 such quarters; a meter without enough history gets no forecast.
+
+Quarters in which the group's inverter was held back (see below) are left out of the fit, whoever held it back. A quarter of the day that has no measurement left keeps the factor of the previous fit.
+
+### Holding the inverter back
+
+A solar group can have a curtailment entity: a `number` that limits the inverter's power, or a `switch` that turns it off. With the optimize switch on, ZenMaster sets it after every plan.
+
+The planner may use less house solar than the forecast, never less than the groups without a curtailment entity produce. It does so when solar is worth less than nothing, such as at a negative buy price. When the plan for this quarter is under the forecast:
+
+```
+limit = planned solar of the groups that can be held back
+      + what the house used above its plan in the last two quarters (never negative)
+      + 100 W
+```
+
+| Entity | Plan under the forecast | Plan leaves these groups nothing | Otherwise |
+| --- | --- | --- | --- |
+| number | the limit, shared by each number's maximum, in its own unit and step | 0 | its maximum |
+| switch | on | off | on |
+
+The entity goes back to its maximum (or on) when the plan equals the forecast, when there is no plan, and until two quarters of house load have been measured after a start. With optimize off ZenMaster releases what it held back once and then leaves the entity alone. A value is only written when it differs from the current one.
+
+## The P1 meter
+
+You pick the P1 meter as a device on the **Settings** tab. ZenMaster reads every power entity (W or kW) on that device and on the devices under it; a Shelly Pro 3EM, for example, puts each phase on a child device from Home Assistant 2026.12.
+
+- **Phase.** The name gives the phase: `phase_1`, `phase1`, `_l1`, `phase_a` or the Dutch `fase_1` is L1, and so on. A name without a phase is the grid total.
+- **Direction.** `produc` or `returned` in the name is export; `consum`, `delivered` or `verbruik` is import. When the meter also has a net total, the import and export totals are not used.
+- **Not a reading.** Entities with `demand`, `peak`, `average`, `min_power`, `max_power`, `threshold` or `battery` in the name are skipped, such as the capacity tariff.
+- **Own rules** apply to SolarEdge (a magnitude with a separate direction), Enphase Envoy, SMA and Huawei Solar (export positive).
+- **One phase.** With the distribution setting `phases` at 1, the meter total counts as L1, the plan and the base load only use L1, and every battery and consumer is set to L1.
 
 ## Base load per phase
 
@@ -43,7 +78,7 @@ base = P1 + AC solar / 3 + battery net - metered consumers      (never below 0)
 | P1 | The grid meter (P1 port of the smart meter) on that phase, with its own sign |
 | AC solar | Roof solar on the house's AC side, split evenly over the three phases |
 | Battery net | Battery output minus input to the house: fully on the battery's phase, a third on each phase when the battery is on all phases or has no phase set |
-| Metered consumers | Every consumer with a power entity (also one ZenMaster does not manage), except one on a battery's [off-grid socket](https://github.com/FireSon/ZenMaster/wiki/Zendure#off-grid-socket), whose power is in neither P1 nor the battery's grid side: fully on its phase, a third on each when on all phases; the absolute value is used, so a reversed meter still subtracts |
+| Metered consumers | Every consumer with a power entity (also one ZenMaster does not manage), except one on a battery's [off-grid socket](https://github.com/FireSon/ZenMaster/wiki/Zendure#off-grid-socket), whose power is in neither P1 nor the battery's grid side, and a short load, which nothing plans and so stays in the base load: fully on its phase, a third on each when on all phases; the absolute value is used, so a reversed meter still subtracts |
 
 **Weighting.** The value for, say, Tuesday 18:00 is the mean over all seven weekdays at 18:00, with the Tuesday samples counted twice:
 

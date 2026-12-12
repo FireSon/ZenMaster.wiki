@@ -16,13 +16,15 @@ With the optimize switch on, every solve sets the fleet mode from the plan for t
 | nothing | stored | Smart charging |
 | nothing | sold | Off (every battery held at 0 W) |
 
+With the switch `allow_export` off, a discharge with grid sell planned is Smart discharging too: the batteries follow the meter and never deliver to the grid.
+
 In **Individual** mode each battery gets its own planned AC setpoint for the quarter. In the smart modes the fleet follows the meter: Smart charging and Smart discharging in one direction, Smart in both. The plan also hands over its own ranking of the batteries (see below).
 
 **The solar probe.** The forecast can miss the sun. To know what real surplus should do, the plan adds 0.01 kWh of extra sun to every quarter with daylight, and has to either store it in a battery or sell it. It stores it when a kWh in the battery is worth more later than selling it now. Then real surplus may charge the batteries, also in a quarter the plan discharges: Smart covers a shortage from the batteries and stores a surplus. When the plan sells the probe, a surplus goes to the grid as before.
 
 ## The fleet setpoint
 
-On every P1 reading the demand is what the meter shows plus what the fleet delivers now (plus an optional `setpoint_correction`). Positive means the house needs power (discharge), negative means there is a surplus (charge). The mode then shapes it:
+On every P1 reading the demand is what the meter shows plus what the fleet delivers now (plus an optional `setpoint_correction`), minus what the [short loads](https://github.com/FireSon/ZenMaster/wiki/Consumers#short-load) draw now. Positive means the house needs power (discharge), negative means there is a surplus (charge). The mode then shapes it:
 
 | Mode | Setpoint |
 | --- | --- |
@@ -88,7 +90,7 @@ flowchart TD
 
 ## Phase guard
 
-The connection limit per phase is `max_kw / 3`. Normally the whole fleet shares one setpoint. The phase guard takes over when a phase reads over its limit, or when the total demand would not fit with a margin of 230 W (1 A at 230 V) per phase.
+The connection limit per phase is `max_kw / 3`; on a one-phase connection the whole `max_kw` is the limit on L1. Normally the whole fleet shares one setpoint. The phase guard takes over when a phase reads over its limit, or when the total demand would not fit with a margin of 230 W (1 A at 230 V) per phase.
 
 - **Room per phase:** the limit minus 230 W minus the house load on that phase (the meter plus what the batteries on it deliver now).
 - **A phase over its limit** is limited: its own batteries deliver (or stop charging) to bring it 1 A under the limit, as far as they can. If that is not enough, the three-phase batteries help, a third of their power landing on each phase.

@@ -84,7 +84,7 @@ The only hard limit is the floor at 3 °C under the setpoint. If the room is alr
 The raw LP plan is post-processed before anything is sent:
 
 1. **Smoothing.** Each quarter becomes the mean of itself and the two quarters after it, but never more than 25 % off its own plan. A quarter that is slightly cheaper does not make the heat pump jump.
-2. **Minimum power.** The heat pump runs from 0.6 kW. A quarter planned below that is saved up until the savings reach 0.6 kW, and then runs at 0.6 kW.
+2. **Minimum power.** The heat pump runs from `min_power` (default 0.6 kW). A quarter planned below that is saved up until the savings reach `min_power`, and then runs at `min_power`.
 3. **Minimum run.** A run lasts at least two quarters: a run shorter than half an hour loses most of its heat to the start. The savings carry over from one quarter to the next.
 
 The plan is shown in steps of 0.1 kW.
@@ -119,6 +119,6 @@ At least 40 cloudy days are needed. On warm days the heat pump cannot deliver ne
 
 **Air share from cooldowns.** In the first hour after the heat pump stops at night, only the air cools noticeably, at `UA / Ci` of the indoor minus outdoor difference. ZenMaster collects these hours (irradiance 0, room more than 5 °C above outdoor, heat pump on the hour before, off this hour and the next) and sets `Ci = UA / median(drop)`. Then `Cm = C - Ci` and the coupling is chosen so the air hands its heat to the mass in about 2 hours: `Him = Ci * Cm / (C * 2)`.
 
-**Plausibility.** The fit is rejected, and the old parameters kept, when there are fewer than 10 cooldown hours, when `Ci` is not between 0 and `C`, or when the wind loss, sun gain or internal gain comes out negative. An accepted fit is saved and a new plan is solved at once.
+**Plausibility.** The fit is rejected, and the old parameters kept, when the heat loss is not above zero or when the wind loss, sun gain or internal gain comes out negative. With fewer than 10 cooldown hours, as in a house that heats through the night, or with a `Ci` that is not between 0 and `C`, the loss, wind, sun and internal gain are still taken over, and `Ci`, `Cm` and `Him` stay as they were. An accepted fit is saved and a new plan is solved at once.
 
 In the code: `custom_components/zenmaster/solver/heating.py`, `custom_components/zenmaster/coordinator.py`
